@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sales Calculator</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<div class="container mx-auto p-4">
+<h1 class="text-3xl font-bold mb-4 text-center">Total Sales Calculator</h1>
+<button id="loadBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded mb-4">Load Data</button>
+<div id="result" class="bg-white p-4 rounded shadow"></div>
+</div>
+<script>
+// Function to fetch and parse CSV data
+async function loadCSV() {
+  try {
+    const response = await fetch('data.csv');
+    const csvText = await response.text();
+    return parseCSV(csvText);
+  } catch (error) {
+    console.error('Error fetching CSV:', error);
+    return [];
+  }
+}
+
+// Basic CSV parser
+function parseCSV(csvText) {
+  const lines = csvText.trim().split('\n');
+  const result = [];
+  for (let line of lines) {
+    // Handle possible commas within quotes
+    const values = line.match(/(?:"[^"]*"|[^,]+)(?=,|$)/g).map(v => v.replace(/^"|"$/g, '').trim());
+    result.push(values);
+  }
+  return result;
+}
+
+// Calculate total sales
+function calculateTotalSales(data) {
+  // Assume the CSV has headers, find index of 'sales' column
+  const headers = data[0];
+  const salesIdx = headers.findIndex(h => h.toLowerCase() === 'sales');
+  if (salesIdx === -1) {
+    return 0;
+  }
+  let total = 0;
+  for (let i = 1; i < data.length; i++) {
+    const saleStr = data[i][salesIdx];
+    const saleNum = parseFloat(saleStr);
+    if (!isNaN(saleNum)) {
+      total += saleNum;
+    }
+  }
+  return total;
+}
+
+// Handle button click
+document.getElementById('loadBtn').addEventListener('click', async () => {
+  const data = await loadCSV();
+  if (data.length === 0) {
+    document.getElementById('result').innerHTML = '<p class="text-red-500">Failed to load data.</p>';
+    return;
+  }
+  const total = calculateTotalSales(data);
+  document.getElementById('result').innerHTML = `<p class="text-green-600 text-xl font-semibold">Total Sales: $${total.toFixed(2)}</p>`;
+});
+</script>
+</body>
+</html>
